@@ -1,0 +1,1530 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>BMG · Fluxo CTPS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="colors_and_type.css">
+<style>
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--muted);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    min-height: 100%;
+  }
+  html, body { overflow: hidden; }
+  .wrap {
+    box-sizing: border-box;
+    height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 32px 16px;
+    gap: 48px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+  
+  .side {
+    width: 320px; flex: 0 0 320px;
+    height: 800px; max-height: calc(100vh - 64px);
+    overflow-y: auto; overflow-x: hidden;
+    scrollbar-width: none;
+    display: flex; flex-direction: column; gap: 14px;
+    justify-content: center;
+  }
+  .side::-webkit-scrollbar { display: none; }
+  .stage {
+    flex: 0 0 auto;
+    
+    transform: scale(var(--fit, 1));
+    transform-origin: center center;
+    margin-block: calc((var(--fit, 1) - 1) * 400px);
+  }
+  .kicker {
+    font-size: 11px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--tenant-primary);
+  }
+  h1.wh {
+    font-size: 28px; margin: 0; font-weight: 700;
+    letter-spacing: -0.02em; color: var(--foreground);
+    line-height: 1.15;
+  }
+  p.pt {
+    font-size: 14px; color: var(--muted-foreground);
+    line-height: 1.55; margin: 0;
+  }
+  .credit {
+    font-size: 11px; color: var(--muted-foreground);
+    border-top: 1px solid var(--border);
+    padding-top: 12px; margin-top: 4px;
+  }
+
+  
+  .eq {
+    display: flex; align-items: flex-end; justify-content: center;
+    gap: 8px; height: 64px; width: 72px;
+  }
+  .eq .bar {
+    width: 8px;
+    background: var(--tenant-primary);
+    border-radius: 999px;
+    transform-origin: center;
+    animation-iteration-count: infinite;
+  }
+  .eq .bar:nth-child(1) { animation: eq-pulse-a 4.6s cubic-bezier(.37,0,.63,1) -1.2s infinite; }
+  .eq .bar:nth-child(2) { animation: eq-pulse-b 3.8s cubic-bezier(.37,0,.63,1) -0.4s infinite; }
+  .eq .bar:nth-child(3) { animation: eq-pulse-c 5.4s cubic-bezier(.37,0,.63,1) -2.1s infinite; }
+  .eq .bar:nth-child(4) { animation: eq-pulse-d 4.2s cubic-bezier(.37,0,.63,1) -0.8s infinite; }
+  @keyframes eq-pulse-a { 0%,100%{height:30%;} 40%{height:92%;} 46%{height:70%;} 52%{height:95%;} 65%{height:78%;} }
+  @keyframes eq-pulse-b { 0%,100%{height:22%;} 45%{height:98%;} 50%{height:82%;} 55%{height:100%;} }
+  @keyframes eq-pulse-c { 0%,100%{height:35%;} 35%{height:72%;} 42%{height:88%;} 48%{height:75%;} 55%{height:92%;} }
+  @keyframes eq-pulse-d { 0%,100%{height:25%;} 38%{height:85%;} 44%{height:70%;} 50%{height:90%;} 70%{height:55%;} }
+
+  
+  .rotator {
+    position: relative; height: 28px; overflow: hidden;
+    color: var(--foreground);
+    font-size: 19px; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .rotator-track {
+    position: absolute; inset: 0;
+    animation: rotator-slide 9.6s cubic-bezier(.65,0,.35,1) infinite;
+  }
+  .rotator-track span {
+    display: block; height: 28px; line-height: 28px;
+  }
+  @keyframes rotator-slide {
+    0%, 22%   { transform: translateY(0); }
+    25%, 47%  { transform: translateY(-28px); }
+    50%, 72%  { transform: translateY(-56px); }
+    75%, 97%  { transform: translateY(-84px); }
+    100%      { transform: translateY(-112px); }
+  }
+
+  
+  @keyframes fadeSlideUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .screen-fade { animation: fadeSlideUp .28s ease-out; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" src="./ios-frame.jsx"></script>
+<script type="text/babel" src="./Primitives.jsx"></script>
+<script type="text/babel" src="./tweaks-panel.jsx"></script>
+<script type="text/babel" src="./MobileBrowserChrome.jsx"></script>
+<script type="text/babel" src="./ctps/TermosRedesigned.jsx"></script>
+<script type="text/babel" src="./ctps/CtpsOfferSheet.jsx"></script>
+<script type="text/babel" src="./ctps/DadosPessoaisScreen.jsx"></script>
+<script type="text/babel" src="./ctps/OfertasScreen.jsx"></script>
+<script type="text/babel" src="./ctps/SemOfertasScreen.jsx"></script>
+<script type="text/babel" src="./ctps/ConsentSmsScreen.jsx"></script>
+<script type="text/babel" src="./ctps/LoadingScreen.jsx"></script>
+<script type="text/babel" src="./ctps/AutorizacaoScreen.jsx"></script>
+<script type="text/babel" src="./ctps/EnderecoScreen.jsx"></script>
+<script type="text/babel" src="./ctps/EnderecoScreenV2.jsx"></script>
+<script type="text/babel" src="./ctps/DocumentosScreen.jsx"></script>
+<script type="text/babel" src="./ctps/DadosBancariosScreen.jsx"></script>
+<script type="text/babel" src="./ctps/EmQualContaScreen.jsx"></script>
+<script type="text/babel" src="./ctps/MinhasPropostasScreen.jsx"></script>
+<script type="text/babel" src="./ctps/GeracaoLinkAssinaturaModal.jsx"></script>
+<script type="text/babel" src="./ctps/DocsGuidelinesModal.jsx"></script>
+<script type="text/babel" src="./ctps/CriandoPropostaScreen.jsx"></script>
+<script type="text/babel" src="./ctps/PropostaCriadaScreen.jsx"></script>
+<script type="text/babel" src="./ctps/FAQSheet.jsx"></script>
+<script type="text/babel" src="./ctps/GarantiasInfoSheet.jsx"></script>
+<script type="text/babel" src="./ctps/EditarSimulacaoSheet.jsx"></script>
+<script>
+window.useJornadaExtra = function () {
+  return {
+    ativo: false,
+    incluiu: false,
+    recusou: false,
+    assinou: false,
+    emCheckout: false,
+    maisProdutos: null,
+    cestaSlotFor: null,
+    crossSellSemOferta: null,
+    topBanner: null,
+    propostaExtra: null,
+    checkout: null,
+    sheets: null,
+    aviso: null,
+    aoContinuar: function (seguir) {
+      if (seguir) seguir();
+    },
+    reiniciar: function () {},
+    confirmarPagamento: function () {},
+    vencerPix: function () {}
+  };
+};
+</script>
+<script type="text/babel">
+const {
+  useState,
+  useEffect
+} = React;
+const TWEAK_DEFAULTS = {
+  "titleVariant": "reassuring",
+  "primaryColor": "#ee651e",
+  "logoOverride": "./assets/bmg.svg",
+  "dark": false,
+  "startScreen": "oferta-ctps",
+  "autorizacaoState": "idle",
+  "showBrowserChrome": false,
+  "browserUrl": "",
+  "enderecoVariant": "v1",
+  "dualOffer": false,
+  "ofertasBanks": [{
+    "id": "bmg",
+    "on": true,
+    "offline": false
+  }, {
+    "id": "tenant",
+    "on": false,
+    "offline": true
+  }, {
+    "id": "facta",
+    "on": false,
+    "offline": true
+  }, {
+    "id": "c6",
+    "on": false,
+    "offline": true
+  }, {
+    "id": "pan",
+    "on": false,
+    "offline": true
+  }, {
+    "id": "parana",
+    "on": false,
+    "offline": true
+  }, {
+    "id": "bem",
+    "on": false,
+    "offline": true
+  }],
+  "userName": "Marcia",
+  "signLinkModalOpen": true,
+  "signLinkDurationSec": 11,
+  "loadingVariant": "v1",
+  "cardLogoOverride": "./assets/bmg-simbolo.svg",
+  "loadingStepsSec": 3.6,
+  "preOfertaComGarantia": true,
+  "semOfertas": false,
+  "etapaDesbloqueio": true,
+  "bmgCodigoAntesDasOfertas": true,
+  "catalogoRecebimento": "pix-cpf-ted",
+  "propostasExtras": [{
+    "status": "PROCESSANDO",
+    "bankId": "bmg",
+    "comLink": false
+  }, {
+    "status": "AVERBADO",
+    "bankId": "bmg"
+  }, {
+    "status": "PAGO",
+    "bankId": "bmg"
+  }],
+  "bypassAutorizacao": false,
+  "bypassSteps": ["autorizacao", "dados-nascimento", "dados-estado", "dados-genero", "doc-emissao", "doc-orgao", "doc-uf"],
+  "tenantName": "BMG"
+};
+function tweakSegundos(v, padrao) {
+  if (v === undefined || v === null || v === '') return padrao;
+  const n = Number(v);
+  return Number.isNaN(n) ? padrao : n;
+}
+const SCREEN_OPTIONS = [{
+  value: 'oferta-ctps',
+  label: '1 — Pré-oferta (CTPS)'
+}, {
+  value: 'termos',
+  label: '1b — WhatsApp'
+}, {
+  value: 'loading',
+  label: '2 — Loading (validando)'
+}, {
+  value: 'ofertas',
+  label: '3 — Ofertas'
+}, {
+  value: 'sem-ofertas',
+  label: '3b — Sem ofertas'
+}, {
+  value: 'otp',
+  label: '3c — Código SMS'
+}, {
+  value: 'oferta-revelada',
+  label: '3d — Oferta revelada'
+}, {
+  value: 'autorizacao',
+  label: '4 — Autorização'
+}, {
+  value: 'dados-nascimento',
+  label: '5 — Nascimento'
+}, {
+  value: 'dados-estado',
+  label: '6 — Estado civil'
+}, {
+  value: 'dados-genero',
+  label: '7 — Gênero'
+}, {
+  value: 'dados-email',
+  label: '8 — E-mail'
+}, {
+  value: 'endereco',
+  label: '9 — Endereço'
+}, {
+  value: 'documentos',
+  label: '10 — Documentos (RG)'
+}, {
+  value: 'bancarios',
+  label: '10 — Dados bancários'
+}, {
+  value: 'criando-proposta',
+  label: '11 — Criando proposta'
+}, {
+  value: 'proposta-criada',
+  label: '11b — Proposta criada!'
+}, {
+  value: 'propostas',
+  label: '12 — Minhas propostas'
+}];
+const AZ_STATE_OPTIONS = [{
+  value: 'idle',
+  label: 'Pré-autorização'
+}, {
+  value: 'waiting',
+  label: 'Aguardando retorno'
+}];
+const ENDERECO_VARIANT_OPTIONS = [{
+  value: 'v1',
+  label: 'V1 — Simples (similar às demais)'
+}, {
+  value: 'v2',
+  label: 'V2 — Sub-passos com card de confirmação'
+}];
+const OFERTA_BANKS = [{
+  id: 'tenant',
+  label: 'Proposta tenant'
+}, {
+  id: 'pan',
+  label: 'Banco Pan'
+}, {
+  id: 'c6',
+  label: 'Banco C6'
+}, {
+  id: 'parana',
+  label: 'Paraná Banco'
+}, {
+  id: 'facta',
+  label: 'Facta'
+}, {
+  id: 'bem',
+  label: 'Bem Promotora - Banrisul'
+}, {
+  id: 'bmg',
+  label: 'Banco BMG'
+}];
+const BYPASSABLE_STEPS = [{
+  id: 'autorizacao',
+  label: 'Autorização SMS',
+  hint: 'Etapa 4'
+}, {
+  id: 'dados-estado',
+  label: 'Estado civil',
+  hint: 'Igual à produção'
+}, {
+  id: 'dados-genero',
+  label: 'Gênero',
+  hint: 'Igual à produção'
+}, {
+  id: 'dados-nascimento',
+  label: 'Data de nascimento',
+  hint: 'CLT: vem do /termos'
+}, {
+  id: 'dados-email',
+  label: 'E-mail',
+  hint: 'Última pergunta'
+}, {
+  id: 'endereco',
+  label: 'Endereço',
+  hint: ''
+}, {
+  id: 'doc-emissao',
+  label: 'Data de emissão (RG)',
+  hint: 'Igual à produção'
+}, {
+  id: 'doc-orgao',
+  label: 'Órgão emissor (RG)',
+  hint: 'Igual à produção'
+}, {
+  id: 'doc-uf',
+  label: 'UF de emissão (RG)',
+  hint: 'Igual à produção'
+}, {
+  id: 'documentos',
+  label: 'Documento (tela inteira)',
+  hint: 'Igual a C6/PAN'
+}, {
+  id: 'bancarios',
+  label: 'Dados bancários',
+  hint: ''
+}];
+function BypassStepsTweak({
+  value,
+  onChange
+}) {
+  const [open, setOpen] = useState(false);
+  const list = Array.isArray(value) ? value : [];
+  const toggle = id => onChange(list.includes(id) ? list.filter(s => s !== id) : [...list, id]);
+  return <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 6
+  }}>
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+      width: '100%',
+      cursor: 'pointer',
+      font: 'inherit',
+      fontSize: 12,
+      padding: '8px 10px',
+      borderRadius: 8,
+      textAlign: 'left',
+      border: '1px solid var(--border)',
+      background: 'var(--background)',
+      color: 'var(--foreground)'
+    }}>
+        <span>Pular etapas</span>
+        <span style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 6
+      }}>
+          <span style={{
+          opacity: .6
+        }}>{list.length} de {BYPASSABLE_STEPS.length}</span>
+          <span style={{
+          transform: open ? 'rotate(180deg)' : 'none',
+          lineHeight: 1
+        }}>▾</span>
+        </span>
+      </button>
+
+      {open && <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      border: '1px solid var(--border)',
+      borderRadius: 8,
+      overflow: 'hidden'
+    }}>
+          {BYPASSABLE_STEPS.map((s, i) => {
+        const checked = list.includes(s.id);
+        return <label key={s.id} style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 8,
+          cursor: 'pointer',
+          padding: '7px 10px',
+          fontSize: 12,
+          borderTop: i === 0 ? 'none' : '1px solid var(--border)',
+          background: checked ? 'color-mix(in srgb, var(--tenant-primary) 8%, transparent)' : 'transparent'
+        }}>
+                <input type="checkbox" checked={checked} onChange={() => toggle(s.id)} style={{
+            accentColor: 'var(--tenant-primary)',
+            cursor: 'pointer',
+            margin: 0
+          }} />
+                <span style={{
+            flex: 1
+          }}>{s.label}</span>
+                {s.hint && <span style={{
+            fontSize: 10,
+            opacity: .55,
+            whiteSpace: 'nowrap'
+          }}>{s.hint}</span>}
+              </label>;
+      })}
+        </div>}
+    </div>;
+}
+const MP_DISPLAY_LABELS = {
+  AGUARDANDO_ASSINATURA: 'Aguardando Assinatura',
+  AGUARDANDO_PAGAMENTO: 'Aguardando Pagamento',
+  ANALISE_PROMOTORA: 'Em Análise',
+  CANCELADO: 'Cancelado',
+  CANCELAMENTO_SOLICITADO: 'Cancelamento Solicitado',
+  CORRIGIR_DADOS_BANCARIOS: 'Reapresentação de Dados Bancários',
+  EM_ANALISE: 'Em Análise',
+  PAGO: 'Pago',
+  PENDENCIA: 'Pendência',
+  PROCESSANDO: 'Processando',
+  REAPRESENTACAO: 'Reapresentação de Dados Bancários',
+  REASSINATURA_NECESSARIA: 'Reassinatura Necessária',
+  REENVIAR_DOCUMENTO: 'Reenviar Documento',
+  REPROVADO: 'Reprovado'
+};
+function PropostasTweak({
+  value,
+  onChange,
+  bancos,
+  tenantName
+}) {
+  const lista = Array.isArray(value) ? value : [];
+  const MAX = 5;
+  const CRUS = window.MP_STATUS_CRUS || [];
+  const AWAITING = window.MP_AWAITING_LINK_STATUSES || new Set();
+  const setLinha = (i, patch) => {
+    const next = lista.map((l, k) => k === i ? {
+      ...l,
+      ...patch
+    } : l);
+    onChange(next);
+  };
+  const remover = i => onChange(lista.filter((_, k) => k !== i));
+  const adicionar = () => {
+    if (lista.length >= MAX) return;
+    onChange([...lista, {
+      status: 'EM_ANALISE',
+      bankId: bancos[0] && bancos[0].id || 'facta'
+    }]);
+  };
+  const selStyle = {
+    width: '100%',
+    height: 26,
+    borderRadius: 7,
+    fontSize: 11,
+    border: '.5px solid rgba(0,0,0,.15)',
+    background: 'var(--background)',
+    color: 'var(--foreground)',
+    fontFamily: 'inherit',
+    padding: '0 6px'
+  };
+  return <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 8
+  }}>
+      <div style={{
+      fontSize: 11,
+      color: 'var(--muted-foreground)',
+      lineHeight: 1.4
+    }}>
+        A proposta da jornada fica sempre no topo, com "Aguardando Assinatura".
+        Abaixo, o histórico ({lista.length} de {MAX}):
+      </div>
+
+      {lista.map((l, i) => {
+      const statusCru = l.status || 'EM_ANALISE';
+      const display = (window.MP_STATUS_MAP || {})[statusCru] || statusCru;
+      const ofereceLink = AWAITING.has(statusCru);
+      return <div key={i} style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 5,
+        padding: 8,
+        borderRadius: 9,
+        border: '1px solid var(--border)',
+        background: 'rgba(0,0,0,.02)'
+      }}>
+          <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
+        }}>
+            <span style={{
+            fontSize: 10,
+            fontWeight: 600,
+            color: 'var(--muted-foreground)'
+          }}>
+              Proposta {i + 2}
+            </span>
+            <button type="button" onClick={() => remover(i)} title="Remover" style={{
+            border: 0,
+            background: 'transparent',
+            cursor: 'pointer',
+            color: 'var(--muted-foreground)',
+            fontSize: 14,
+            lineHeight: 1,
+            padding: '0 2px'
+          }}>×</button>
+          </div>
+          <select value={statusCru} onChange={e => setLinha(i, {
+          status: e.target.value
+        })} style={selStyle}>
+            {CRUS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+          </select>
+          {}
+          <div style={{
+          fontSize: 10,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.35
+        }}>
+            Exibe como <b>{MP_DISPLAY_LABELS[display] || display}</b>
+            {display !== statusCru && <span> · cru: {statusCru}</span>}
+          </div>
+          {ofereceLink && <label style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          fontSize: 10.5,
+          color: 'var(--foreground)',
+          cursor: 'pointer'
+        }}>
+              <input type="checkbox" checked={l.comLink !== false} onChange={e => setLinha(i, {
+            comLink: e.target.checked
+          })} />
+              Link de formalização já gerado
+            </label>}
+          {ofereceLink && l.comLink === false && <div style={{
+          fontSize: 10,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.35
+        }}>
+              Sem link → CTA fica “Aguardando link...” girando.
+            </div>}
+          <select value={l.bankId || ''} onChange={e => setLinha(i, {
+          bankId: e.target.value
+        })} style={selStyle}>
+            {bancos.map(b => <option key={b.id} value={b.id}>
+                {b.id === 'tenant' ? tenantName || 'BMG' : b.bank}
+              </option>)}
+          </select>
+        </div>;
+    })}
+
+      {lista.length < MAX && <TweakButton label="+ Adicionar proposta" onClick={adicionar} secondary />}
+    </div>;
+}
+function App() {
+  const [tweaks, setTweaks, resetTweaks] = useTweaks(TWEAK_DEFAULTS);
+  const [screen, setScreen] = useState(tweaks.startScreen || 'oferta-ctps');
+  const [pickedOffer, setPickedOffer] = useState(null);
+  const [otpOrigem, setOtpOrigem] = useState('desbloqueio');
+  const [azState, setAzState] = useState(tweaks.autorizacaoState || 'idle');
+  useEffect(() => {
+    setAzState(tweaks.autorizacaoState || 'idle');
+  }, [tweaks.autorizacaoState]);
+  const [dadosNeedsKeyboard, setDadosNeedsKeyboard] = useState(false);
+  const [kbVariant, setKbVariant] = useState('text');
+  const handleNeedsKeyboard = React.useCallback((visible, variant) => {
+    setDadosNeedsKeyboard(visible);
+    if (visible && variant) setKbVariant(variant);
+  }, []);
+  const [propostaEstado, setPropostaEstado] = useState(null);
+  const timerBanco = React.useRef(null);
+  const palcoRef = React.useRef(null);
+  useEffect(() => () => window.clearTimeout(timerBanco.current), []);
+  const assinarNoBanco = () => {
+    if (propostaEstado === 'pago') return;
+    setPropostaEstado('aguardando-pagamento');
+    window.clearTimeout(timerBanco.current);
+    timerBanco.current = window.setTimeout(() => setPropostaEstado('pago'), Math.max(0, tweakSegundos(tweaks.extraPagoSegundos, 3)) * 1000);
+  };
+  const bnTela = screen === 'ofertas' || screen === 'oferta-revelada' ? 'oferta' : screen === 'sem-ofertas' ? 'sem-oferta' : screen === 'propostas' ? 'propostas' : 'outra';
+  const bypassSteps = React.useMemo(() => {
+    const list = Array.isArray(tweaks.bypassSteps) ? tweaks.bypassSteps : [];
+    return tweaks.bypassAutorizacao && !list.includes('autorizacao') ? [...list, 'autorizacao'] : list;
+  }, [tweaks.bypassSteps, tweaks.bypassAutorizacao]);
+  const isSkipped = React.useCallback(id => bypassSteps.includes(id), [bypassSteps]);
+  const semOfertas = !!tweaks.semOfertas;
+  const FLOW_ORDER = ['autorizacao', 'dados-nascimento', 'dados-estado', 'dados-genero', 'dados-email', 'endereco', 'documentos', 'bancarios'];
+  const stepAfter = React.useCallback(from => {
+    for (let i = FLOW_ORDER.indexOf(from) + 1; i < FLOW_ORDER.length; i++) {
+      if (!isSkipped(FLOW_ORDER[i])) return FLOW_ORDER[i];
+    }
+    return 'propostas';
+  }, [isSkipped]);
+  const stepBefore = React.useCallback(from => {
+    for (let i = FLOW_ORDER.indexOf(from) - 1; i >= 0; i--) {
+      if (!isSkipped(FLOW_ORDER[i])) return FLOW_ORDER[i];
+    }
+    return 'ofertas';
+  }, [isSkipped]);
+  useEffect(() => {
+    if (FLOW_ORDER.includes(screen) && isSkipped(screen)) setScreen(stepAfter(screen));
+  }, [screen, isSkipped, stepAfter]);
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', tweaks.dark);
+    document.documentElement.style.setProperty('--tenant-primary', tweaks.primaryColor);
+    document.documentElement.style.setProperty('--tenant-button', tweaks.primaryColor);
+  }, [tweaks.dark, tweaks.primaryColor]);
+  useEffect(() => {
+    window.__logoOverride = tweaks.logoOverride || null;
+    window.__cardLogoOverride = tweaks.cardLogoOverride || null;
+    window.__tenantName = tweaks.tenantName || null;
+    window.dispatchEvent(new Event('logo-override-changed'));
+  }, [tweaks.logoOverride, tweaks.cardLogoOverride, tweaks.tenantName]);
+  useEffect(() => {
+    setScreen(tweaks.startScreen || 'termos');
+  }, [tweaks.startScreen]);
+  const TITLE_KEY = 'whatsapp';
+  const ALL_BANK_IDS = OFERTA_BANKS.map(b => b.id);
+  const bankList = React.useMemo(() => {
+    const raw = tweaks.ofertasBanks;
+    let list;
+    if (!Array.isArray(raw)) {
+      list = ALL_BANK_IDS.map(id => ({
+        id,
+        on: true,
+        offline: true
+      }));
+    } else {
+      list = raw.map(item => typeof item === 'string' ? {
+        id: item,
+        on: true,
+        offline: null
+      } : {
+        id: item.id,
+        on: !!item.on,
+        offline: typeof item.offline === 'boolean' ? item.offline : null
+      });
+      for (const id of ALL_BANK_IDS) {
+        if (!list.some(x => x.id === id)) list.push({
+          id,
+          on: false,
+          offline: null
+        });
+      }
+      list = list.filter(x => ALL_BANK_IDS.includes(x.id));
+    }
+    const seen = new Set();
+    list = list.filter(b => b && !seen.has(b.id) && seen.add(b.id));
+    let primeiroVisivel = true;
+    return list.map(b => {
+      const ehPrimeiro = b.on && primeiroVisivel;
+      if (b.on) primeiroVisivel = false;
+      return b.offline === null ? {
+        ...b,
+        offline: !ehPrimeiro
+      } : b;
+    });
+  }, [tweaks.ofertasBanks]);
+  const enabledBanks = bankList.filter(b => b.on).map(b => b.id);
+  const offlineBanks = tweaks.etapaDesbloqueio === false ? [] : bankList.filter(b => b.on && b.offline).map(b => b.id);
+  const revealedBankId = pickedOffer && String(pickedOffer.id).replace(/-garantias$/, '') || enabledBanks[0];
+  const toggleBank = id => {
+    const next = bankList.map(b => b.id === id ? {
+      ...b,
+      on: !b.on
+    } : b);
+    setTweaks('ofertasBanks', next);
+  };
+  const toggleOffline = id => {
+    const next = bankList.map(b => b.id === id ? {
+      ...b,
+      offline: !b.offline
+    } : b);
+    setTweaks('ofertasBanks', next);
+  };
+  const reorderBanks = (fromIdx, toIdx) => {
+    if (fromIdx === toIdx || toIdx < 0 || toIdx >= bankList.length) return;
+    const next = bankList.slice();
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    setTweaks('ofertasBanks', next);
+  };
+  const DADOS_STEPS = ['dados-nascimento', 'dados-estado', 'dados-genero', 'dados-email'];
+  const dadosStep = screen === 'dados-estado' ? 1 : screen === 'dados-genero' ? 2 : screen === 'dados-email' ? 3 : 0;
+  const isDados = screen === 'dados-email' || screen === 'dados-nascimento' || screen === 'dados-estado' || screen === 'dados-genero';
+  const screenLabel = screen === 'termos' ? {
+    n: 'Tela 1b',
+    t: 'WhatsApp'
+  } : screen === 'oferta-ctps' ? {
+    n: 'Tela 1',
+    t: 'Pré-oferta (CTPS)'
+  } : screen === 'loading' ? {
+    n: 'Tela 2',
+    t: 'Validando cadastro'
+  } : screen === 'ofertas' ? {
+    n: 'Tela 3',
+    t: 'Ofertas estimadas'
+  } : screen === 'sem-ofertas' ? {
+    n: 'Tela 3b',
+    t: 'Sem ofertas'
+  } : screen === 'otp' ? {
+    n: 'Tela 3c',
+    t: 'Código SMS'
+  } : screen === 'revelando' ? {
+    n: 'Tela 3c',
+    t: 'Consultando banco'
+  } : screen === 'oferta-revelada' ? {
+    n: 'Tela 3d',
+    t: 'Oferta revelada'
+  } : screen === 'autorizacao' ? {
+    n: 'Tela 4',
+    t: 'Autorização no banco'
+  } : screen === 'dados-nascimento' ? {
+    n: 'Tela 5',
+    t: 'Data de nascimento'
+  } : screen === 'dados-estado' ? {
+    n: 'Tela 6',
+    t: 'Estado civil'
+  } : screen === 'dados-genero' ? {
+    n: 'Tela 7',
+    t: 'Gênero'
+  } : screen === 'dados-email' ? {
+    n: 'Tela 8',
+    t: 'E-mail'
+  } : screen === 'endereco' ? {
+    n: 'Tela 9',
+    t: 'Endereço'
+  } : screen === 'documentos' ? {
+    n: 'Tela 10',
+    t: 'Documento (RG)'
+  } : screen === 'bancarios' ? {
+    n: 'Tela 11',
+    t: 'Dados bancários'
+  } : screen === 'criando-proposta' ? {
+    n: 'Tela 11b',
+    t: 'Criando sua proposta'
+  } : screen === 'proposta-criada' ? {
+    n: 'Tela 11c',
+    t: 'Proposta criada!'
+  } : {
+    n: 'Tela 12',
+    t: 'Minhas propostas'
+  };
+  const screenNotes = {
+    termos: {
+      before: 'Segunda etapa do fluxo CTPS: coleta do WhatsApp, no formato das steps de digitação (uma pergunta por tela).',
+      after: ['Título-pergunta "Qual o seu WhatsApp?" alinhado à esquerda, seguindo o padrão das demais steps.', 'Campo único — celular com DDD — em underline input com teclado numérico.', 'Consentimento implícito ("Ao continuar, você autoriza…") com link para os Termos de Uso, e os quatro canais nomeados: WhatsApp, telefone, SMS e e-mail.', 'CTA habilita quando o telefone tem 11 dígitos válidos.']
+    },
+    'oferta-ctps': {
+      before: 'Produção hoje: o usuário chega pelo link e cai direto nesta tela, com a pré-oferta trazida da CTPS.',
+      after: ['Réplica fiel da tela de produção (jul/2026): saudação nominal + card com logo do tenant, pill "Com garantias", valores e validade.', 'Banner amarelo "Este valor é uma estimativa" alinha expectativa antes de pedir qualquer dado.', 'CTA "Ver ofertas" leva para a coleta do WhatsApp.']
+    },
+    loading: {
+      before: 'Hoje: fundo cinza com play-button quebrado, ícones de chat/foto/câmera sem contexto, ponto vermelho solto, mensagem genérica.',
+      after: ['Fundo branco e composição centrada removem ruído visual e o ícone quebrado.', 'Spinner do design system (Loading do Myde) substitui o play-button placeholder.', 'Auto-avanço em ~3,6s (ajustável no tweak "Duração das 3 etapas") — o usuário não precisa apertar nada para seguir.', 'Copy progressiva ("Consultando autorização" → "Buscando ofertas") indica progresso real.']
+    },
+    ofertas: {
+      before: 'Hoje: tocar em "Editar" envia o usuário de volta à Tela 1 (Termos), que só pede telefone — não dá pra mudar valor nem prazo. Round-trip pesado, perde contexto da oferta escolhida.',
+      after: ['Editar agora abre um bottom sheet sobre a lista de ofertas — não sai da Tela 3, mantém o contexto do banco escolhido.', 'Formato de produção ("Personalizar"): uma tela só, "Quanto deseja receber?" (campo R$ com slider no lugar do sublinhado, "De R$ X a R$ Y") + "Em quantas parcelas deseja pagar?" (chips com a grade do banco) + toggle de Seguro.', 'Trocar o prazo devolve o valor ao máximo daquele prazo — o banco é consultado ("Aplicando...") só no primeiro toque em cada prazo. Na Facta, 60x mostra o erro "O banco não ofertou neste prazo. Tente outro."', 'Desligar o seguro pede confirmação ("Deseja mesmo remover sua proteção?", com as coberturas do banco). "Aplicar" atualiza só aquele card, sem refazer a busca.', 'Garantias trabalhistas (Paraná): oferta nasce sem garantia; em "Personalizar" há um toggle (abaixo do Seguro; não existe em produção) que, ao ligar, reduz a taxa — o card volta com a parcela nova depois do "Aplicar". A oferta ganha um pill "Com garantias" que abre um sheet detalhando os valores reservados (35% verbas, multa e saldo do FGTS).', '(Card de oferta também ficou mais compacto: valor + prazo + parcela em 3 células, sem "Entenda sua oferta" ocupando dobra.)']
+    },
+    autorizacao: {
+      before: 'Hoje: ícone de escudo solto no centro, copy curto, botão único "Liberar Acesso" sem indicar o que vai acontecer depois.',
+      after: ['Variantes A/B/C de explicação (resumo da oferta, passos numerados, banner do banco) — escolhível via Tweaks.', 'Estado de "aguardando retorno" explícito após o tap, com instrução clara para voltar do app do banco.', 'Resumo da oferta selecionada (banco + valor) reforça contexto antes do redirect — reduz abandono.', 'Botão "Voltar para ofertas" sempre disponível — saída clara se o usuário mudar de ideia.']
+    },
+    'otp': {
+      before: 'Produção hoje: o card sem consentimento vem com os valores borrados; ao tocar em "Desbloquear" o usuário cai nesta tela (rota /consentimento-offline).',
+      after: ['O código NÃO é login — ele autoriza o banco a fazer a consulta real (consentimento LGPD). Por isso a oferta só existe de verdade depois daqui.', '5 dígitos com auto-avanço e envio automático ao completar: não há botão de confirmar. No Banco BMG são 6 (o consentimento/page.tsx de produção decide pelo providerCode).', 'BMG: tocar em "Desbloquear" no card do BMG cai aqui com 6 campos. Se o BMG for o 1º banco da lista e estiver nítido, o código aparece logo depois do loading e antes das ofertas — é o status waiting_sms do /consentimento. O tweak "BMG pede o código antes das ofertas" desliga essa parada.', 'Reenvio bloqueado por 60s, como em produção.', 'No mock, o código 00000 (000000 no BMG) força o erro — serve para demonstrar o caminho infeliz.']
+    },
+    'oferta-revelada': {
+      before: 'Produção hoje: depois do consentimento, o app faz polling até o banco devolver a oferta real e mostra só ela (rota /oferta-confirmada).',
+      after: ['Só a oferta escolhida aparece — as demais somem da tela.', 'Sem blur e sem cadeado: o CTA volta a ser "Continuar" e o "Personalizar" reaparece.', 'Os valores vêm de uma consulta nova, então podem diferir do que estava borrado. Aqui são os mesmos, por simplicidade.']
+    },
+    'sem-ofertas': {
+      before: 'Produção hoje: quando o banco devolve `sem_ofertas`, o usuário cai nesta tela terminal — mesma que está no ar (apps/b2c/src/components/b2c/no-offers.tsx).',
+      after: ['Réplica da tela de produção: mesma ilustração, mesmos textos e os dois avisos (verde "não contratou nada" e azul do prazo de 10 dias).', 'Os avisos atacam as duas dúvidas do momento: "será que contratei sem querer?" e "por que ainda vejo a oferta na CTPS?".', 'Sem CTA de saída — é tela terminal; o rodapé só orienta a fechar a aba.']
+    },
+    'dados-email': {
+      before: 'Hoje: tela única "Dados Pessoais" com E-mail + Estado civil + Gênero juntos, dropdowns nativos, stepper "Passo 2 de 5" no topo, "Central de ajuda" enfiada dentro do CTA.',
+      after: ['Uma pergunta por tela (Cobalt-style) — reduz carga cognitiva e melhora taxa de conclusão em mobile.', 'Underline input com label flutuante substitui caixote + label fixa.', 'Sugestões de domínio (@gmail.com, @hotmail.com…) aparecem ao digitar o "@" — economiza toques.', 'Validação de e-mail acontece on-blur, não trava o usuário enquanto ele digita.']
+    },
+    'dados-estado': {
+      before: 'Hoje: dropdown nativo "Selecione" do sistema operacional, sem hierarquia visual e difícil de tocar com o polegar.',
+      after: ['Lista de cards com radio (Solteiro, Casado, Divorciado, Viúvo, União estável) — toque grande, opções visíveis sem abrir menu.', 'Estado selecionado destacado com borda em tenant-primary + fundo tintado, claramente identificável.', 'Sem dropdown nativo: comportamento idêntico em iOS e Android, totalmente controlável via design system.']
+    },
+    'dados-genero': {
+      before: 'Hoje: outro dropdown nativo na mesma tela aglomerada de Dados Pessoais.',
+      after: ['Mesmo padrão de cards-radio do estado civil — consistência entre seleções similares.', 'Inclui opção "Prefiro não informar" sem precisar abrir submenu.', 'Tela dedicada permite copy mais cuidadoso e tom inclusivo.']
+    },
+    endereco: {
+      before: 'Hoje (suposto): formulário longo com CEP + rua + número + bairro + cidade + UF todos visíveis, UF como input livre de 2 letras.',
+      after: ['CEP-first: digita o CEP, busca automática preenche rua/bairro/cidade/UF e foca no Número (único campo realmente requerido).', 'Variante v2 mostra resumo do endereço encontrado em card, com "Editar" colapsável — esconde complexidade até precisar.', 'UF agora é um bottom sheet com busca por nome ou sigla — impossível digitar sigla inválida.', '"Sem número" como toggle dedicado, em vez de o usuário inventar "S/N" no campo.']
+    },
+    documentos: {
+      before: 'Hoje: formulário com 4 inputs em caixotes (RG, data, órgão, UF), órgão emissor e UF como dropdowns nativos do sistema operacional, stepper "Passo 3 de 5" no topo.',
+      after: ['Mesmo padrão do resto do fluxo: uma pergunta no topo, underline inputs, CTA fixo — sem stepper duplicando o progresso global.', 'Número do RG formatado automaticamente (00.000.000-0) enquanto o usuário digita.', 'Data com máscara DD/MM/AAAA + validação on-blur (data plausível, não futura).', 'Órgão emissor agora é bottom sheet com busca + grupos (Mais comuns / Outros) — impossível digitar sigla inválida.', 'UF reusa o mesmo sheet do endereço — consistência visual + economia de código.']
+    },
+    bancarios: {
+      before: 'Réplica de produção (origin/master, 30/09/2026): "Em qual conta deseja receber?". O que a tela oferece vem do catálogo do banco — troque em Tweaks → "Catálogo do banco".',
+      after: ['"Forma de recebimento" abre um sheet: PIX primeiro (e pré-selecionado quando o banco aceita), depois Conta Corrente e Conta Poupança, com o aviso "Conta salário não é aceita". Corrente/poupança nunca vêm marcadas.', 'PIX: no padrão do Olimpo só a chave CPF, já preenchida com o CPF do titular e travada. Com todas as chaves liberadas, o tipo vira sheet e trocar o tipo limpa a chave.', 'Conta: banco em sheet com busca ("Mais comuns" / "Outros"), agência 0001 travada em Nubank, Inter, C6, PAN, Original e Digio, X no dígito só no Banco do Brasil, e na Caixa o tipo é deduzido pelo número da conta ("Não é isso? Trocar").', '"Continuar" nunca desabilita: valida no clique, mostra os erros e só então abre "Confirme seus dados bancários".']
+    },
+    propostas: {
+      before: 'Antes (V1): cards densos com hero "Valor", 3-up de células (parcela/prazo/1ª parcela), banner de validade e CTA — só 2-3 cabiam por dobra. Cada card era uma página em miniatura.',
+      after: ['Card minimal: só logo + nome do banco, data, status pill curto, valor solicitado e CTA (quando há ação pendente). Cabe 4-5 por dobra.', 'Toque em qualquer parte do card abre um sheet com o detalhe completo (parcela, prazo, taxa, CET, total, ID, validade).', 'Sheet tem extras por status: progress bar de parcelas pagas (ativa), motivo de recusa (recusada), aviso de validade (pendente).', 'Ações secundárias (baixar PDF, falar com atendimento) ficam dentro do sheet — não poluem a lista.', 'Banner de assinatura pendente no topo agora é tappable e abre direto o sheet da proposta correspondente.']
+    }
+  };
+  const note = screenNotes[screen] || screenNotes.termos;
+  const propostasList = React.useMemo(() => {
+    const base = window.MP_PROPOSTAS || [];
+    const CATALOGO = window.OFERTAS || [];
+    const extras = Array.isArray(tweaks.propostasExtras) ? tweaks.propostasExtras : [];
+    const historico = extras.slice(0, 5).map((cfg, i) => {
+      const banco = CATALOGO.find(o => o.id === cfg.bankId) || CATALOGO[i % Math.max(1, CATALOGO.length)] || {};
+      const modelo = base[i % Math.max(1, base.length)] || {};
+      const cru = cfg.status || 'EM_ANALISE';
+      const awaiting = (window.MP_AWAITING_LINK_STATUSES || new Set()).has(cru);
+      return {
+        ...modelo,
+        id: 'p-tweak-' + i,
+        statusCru: cru,
+        status: cru,
+        formalizacaoLink: awaiting && cfg.comLink !== false ? 'https://formalizacao.exemplo/' + cru.toLowerCase() + '/' + i : null,
+        bank: banco.id === 'tenant' ? tweaks.tenantName || 'BMG' : banco.bank || modelo.bank,
+        logo: banco.logo === '__tenant__' ? tweaks.cardLogoOverride || tweaks.logoOverride || banco.logo : banco.logo || modelo.logo,
+        valor: banco.valor != null ? banco.valor : modelo.valor,
+        parcela: banco.parcela != null ? banco.parcela : modelo.parcela,
+        prazo: banco.prazo != null ? banco.prazo : modelo.prazo,
+        tax: banco.tax || modelo.tax,
+        cet: banco.cet || modelo.cet
+      };
+    });
+    if (!pickedOffer) return historico.length ? historico : base;
+    const cruDaJornada = propostaEstado === 'pago' ? 'PAGO' : propostaEstado === 'aguardando-pagamento' ? 'AGUARDANDO_PAGAMENTO' : 'AGUARDANDO_ASSINATURA';
+    const picked = {
+      id: 'p-2026-000',
+      statusCru: cruDaJornada,
+      status: cruDaJornada,
+      formalizacaoLink: cruDaJornada === 'AGUARDANDO_ASSINATURA' ? 'https://formalizacao.exemplo/jornada/p-2026-000' : null,
+      bank: pickedOffer.bank,
+      logo: pickedOffer.logo === '__tenant__' ? pickedOffer.tenantIcon || tweaks.cardLogoOverride || tweaks.logoOverride || pickedOffer.logo : pickedOffer.logo,
+      valor: pickedOffer.valor,
+      parcela: pickedOffer.parcela,
+      prazo: pickedOffer.prazo,
+      tax: pickedOffer.tax,
+      cet: pickedOffer.cet,
+      firstDue: pickedOffer.firstDue,
+      createdAt: '24/04/2026',
+      createdTime: '14:32',
+      expiresAt: '01/05/2026'
+    };
+    return [picked, ...historico];
+  }, [pickedOffer, propostaEstado, tweaks.propostasExtras, tweaks.tenantName, tweaks.cardLogoOverride, tweaks.logoOverride]);
+  const bn = useJornadaExtra({
+    ativo: false,
+    modo: 'chave',
+    tela: bnTela,
+    propostas: screen !== 'propostas' ? [] : pickedOffer ? propostasList.filter(p => p.id === 'p-2026-000') : propostasList,
+    segmento: tweaks.extraSegmento || 'auto',
+    comunicacao: tweaks.extraComunicacao || 'essencial',
+    nome: tweaks.userName || '',
+    nascimento: tweaks.extraNascimento || '',
+    festa: tweaks.extraFesta !== false,
+    semOfertaPresente: tweaks.extraSemOferta !== false,
+    presenteDesconto: tweaks.extraPresenteDesconto !== false,
+    atrasoMs: tweakSegundos(tweaks.extraAtrasoMs, 1200),
+    pixSegundos: tweakSegundos(tweaks.extraPixSegundos, 5),
+    pagamento: tweaks.extraPagamento || 'confirma',
+    palcoRef,
+    onIrParaPropostas: () => setScreen('propostas')
+  });
+  useEffect(() => {
+    const apply = () => {
+      const fit = Math.min(1, (window.innerHeight - 64) / 800);
+      document.documentElement.style.setProperty('--fit', String(fit));
+    };
+    apply();
+    window.addEventListener('resize', apply);
+    return () => window.removeEventListener('resize', apply);
+  }, []);
+  return <>
+      <div className="wrap">
+        <div className="side">
+          <span className="kicker">BMG · {screenLabel.n}</span>
+          <h1 className="wh">{screenLabel.t}</h1>
+          <p className="pt" style={{
+          fontSize: 12,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.5,
+          margin: 0
+        }}>
+            <b style={{
+            color: 'var(--foreground)',
+            fontWeight: 600
+          }}>Antes</b><br />
+            {note.before}
+          </p>
+          <div style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          marginTop: 4
+        }}>
+            <span style={{
+            fontSize: 12,
+            fontWeight: 600,
+            color: 'var(--foreground)',
+            letterSpacing: '.02em'
+          }}>O que mudou</span>
+            <ul style={{
+            margin: 0,
+            padding: 0,
+            listStyle: 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8
+          }}>
+              {note.after.map((line, i) => <li key={i} style={{
+              display: 'flex',
+              gap: 8,
+              fontSize: 12,
+              lineHeight: 1.5,
+              color: 'var(--muted-foreground)'
+            }}>
+                  <span style={{
+                flexShrink: 0,
+                marginTop: 6,
+                width: 4,
+                height: 4,
+                borderRadius: 999,
+                background: 'var(--tenant-primary, #0a3d91)'
+              }} />
+                  <span>{line}</span>
+                </li>)}
+            </ul>
+          </div>
+          <div className="credit">
+            Use os <b>Tweaks</b> para saltar entre telas.
+          </div>
+        </div>
+
+        <div className="stage">
+        <IOSDevice width={390} height={800} dark={tweaks.dark} hideStatusBar={false} keyboard={isDados && dadosNeedsKeyboard || (screen === 'endereco' || screen === 'bancarios') && dadosNeedsKeyboard ? kbVariant === 'numeric' ? 'numeric' : true : screen === 'documentos' && dadosNeedsKeyboard ? kbVariant === 'numeric' ? 'numeric' : true : false} bg={screen === 'ofertas' || screen === 'autorizacao' ? 'var(--background)' : undefined}>
+          <MobileBrowserChrome visible={tweaks.showBrowserChrome} url={tweaks.browserUrl} dark={tweaks.dark}>
+            {}
+            <div ref={palcoRef} style={{
+              height: '100%',
+              position: 'relative'
+            }}>
+            {bn.checkout || <div className="screen-fade" key={screen} style={{
+                height: '100%'
+              }}>
+            {screen === 'termos' && <TermosRedesigned titleKey={TITLE_KEY} onContinue={() => setScreen('loading')} />}
+            {screen === 'oferta-ctps' && <CtpsOfferSheet userName={tweaks.userName} comGarantia={tweaks.preOfertaComGarantia !== false} onContinue={() => setScreen('termos')} />}
+            {screen === 'loading' && <LoadingScreen key={`loading-${tweaks.loadingVariant}-${tweaks.loadingStepsSec}`} variant={tweaks.loadingVariant || 'v1'} stepsDurationMs={tweakSegundos(tweaks.loadingStepsSec, 3.6) * 1000} searchDurationMs={9000} onComplete={() => {
+                  if (semOfertas) {
+                    setScreen('sem-ofertas');
+                    return;
+                  }
+                  if (tweaks.bmgCodigoAntesDasOfertas !== false && enabledBanks[0] === 'bmg' && !offlineBanks.includes('bmg')) {
+                    setPickedOffer(OFERTAS.find(o => o.id === 'bmg'));
+                    setOtpOrigem('consentimento');
+                    setScreen('otp');
+                    return;
+                  }
+                  setScreen('ofertas');
+                }} />}
+            {screen === 'ofertas' && <OfertasScreen key={enabledBanks.join(',') + (tweaks.dualOffer ? ':dual' : '') + ':' + offlineBanks.join(',')} demoStatus={null} banks={enabledBanks} offlineBanks={offlineBanks} editVariant="sheet" dualOffer={!!tweaks.dualOffer} maisProdutos={bn.maisProdutos} cestaSlotFor={bn.cestaSlotFor} onSelect={o => {
+                  setPickedOffer(o);
+                  if (o && o.offline) {
+                    setOtpOrigem('desbloqueio');
+                    setScreen('otp');
+                    return;
+                  }
+                  bn.aoContinuar(() => {
+                    setScreen(isSkipped('autorizacao') ? stepAfter('autorizacao') : 'autorizacao');
+                    setAzState('idle');
+                  });
+                }} />}
+            {screen === 'otp' && <ConsentSmsScreen key={'otp-' + otpOrigem + '-' + (pickedOffer && pickedOffer.id || '')} providerName={pickedOffer && pickedOffer.bank || 'Paraná Banco'} providerLogo={pickedOffer && pickedOffer.logo !== '__tenant__' ? pickedOffer.logo : null} codeLength={pickedOffer && pickedOffer.id === 'bmg' ? 6 : 5} needsKeyboard={handleNeedsKeyboard} onBack={() => setScreen(otpOrigem === 'consentimento' ? 'termos' : 'ofertas')} onSuccess={() => setScreen(otpOrigem === 'consentimento' ? 'ofertas' : 'revelando')} />}
+            {}
+            {screen === 'revelando' && <LoadingScreen key="revelando" variant="v1" stepsDurationMs={700} searchDurationMs={900} onComplete={() => setScreen('oferta-revelada')} />}
+            {screen === 'oferta-revelada' && <OfertasScreen key={'revelada-' + (pickedOffer && pickedOffer.id || '')} demoStatus="concluido" banks={[revealedBankId]} offlineBanks={[]} hideHeader editVariant="sheet" dualOffer={false} maisProdutos={bn.maisProdutos} cestaSlotFor={bn.cestaSlotFor} onSelect={() => {
+                  bn.aoContinuar(() => {
+                    setScreen(isSkipped('autorizacao') ? stepAfter('autorizacao') : 'autorizacao');
+                    setAzState('idle');
+                  });
+                }} />}
+            {screen === 'sem-ofertas' && (<SemOfertasScreen variante={bn.ativo ? 'compacta' : 'producao'} ponte={bn.ativo ? SEM_OFERTA_PONTE : null} crossSell={bn.crossSellSemOferta} />)}
+            {screen === 'autorizacao' && <AutorizacaoScreen offer={pickedOffer || OFERTAS[0]} variant="minimal" state={azState} onAuthorize={() => setAzState('waiting')} onReturned={() => setScreen(stepAfter('autorizacao'))} onBack={() => setScreen('ofertas')} />}
+            {isDados && <DadosPessoaisScreen key={dadosStep} initialStep={dadosStep} aviso={screen === stepAfter('ofertas') ? bn.aviso : null} onStepChange={n => {
+                  const asScreen = DADOS_STEPS[Math.max(0, Math.min(3, n))];
+                  if (!isSkipped(asScreen)) {
+                    setScreen(asScreen);
+                    return;
+                  }
+                  setScreen(n > dadosStep ? stepAfter(asScreen) : stepBefore(asScreen));
+                }} onContinue={() => setScreen(stepAfter('dados-email'))} onBack={() => setScreen(stepBefore('dados-nascimento'))} needsKeyboard={handleNeedsKeyboard} />}
+            {screen === 'endereco' && (tweaks.enderecoVariant === 'v2' ? <EnderecoScreenV2 onContinue={() => setScreen(stepAfter('endereco'))} onBack={() => setScreen(stepBefore('endereco'))} needsKeyboard={handleNeedsKeyboard} /> : <EnderecoScreen onContinue={() => setScreen(stepAfter('endereco'))} onBack={() => setScreen(stepBefore('endereco'))} needsKeyboard={handleNeedsKeyboard} />)}
+            {screen === 'documentos' && <DocumentosScreen hiddenFields={[isSkipped('doc-emissao') && 'emissao', isSkipped('doc-orgao') && 'orgao', isSkipped('doc-uf') && 'uf'].filter(Boolean)} onContinue={() => setScreen(stepAfter('documentos'))} onBack={() => setScreen(stepBefore('documentos'))} needsKeyboard={handleNeedsKeyboard} />}
+            {screen === 'bancarios' && (<EmQualContaScreen key={tweaks.catalogoRecebimento || 'pix-cpf-ted'} catalogo={tweaks.catalogoRecebimento || 'pix-cpf-ted'} onContinue={() => setScreen(stepAfter('bancarios'))} onBack={() => setScreen(stepBefore('bancarios'))} needsKeyboard={handleNeedsKeyboard} />)}
+            {screen === 'criando-proposta' && <CriandoPropostaScreen onComplete={() => setScreen('propostas')} />}
+            {screen === 'proposta-criada' && <PropostaCriadaScreen onContinue={() => setScreen('propostas')} />}
+            {screen === 'propostas' && <MinhasPropostasScreen key={`propostas-${tweaks.signLinkModalOpen}-${tweaks.signLinkDurationSec}`} onBack={() => setScreen('bancarios')} onNew={() => {
+                  bn.reiniciar();
+                  setPropostaEstado(null);
+                  setScreen('termos');
+                }} showSignLinkModal={tweaks.signLinkModalOpen !== false && propostaEstado === null} propostas={propostasList} signLinkDurationMs={tweakSegundos(tweaks.signLinkDurationSec, 11) * 1000} topBanner={bn.topBanner} destaque={bn.propostaExtra} onDocsContinue={assinarNoBanco} onAssinar={assinarNoBanco} />}
+            </div>}
+            {bn.sheets}
+            </div>
+            <FAQSheetMount />
+          </MobileBrowserChrome>
+        </IOSDevice>
+        </div>
+      </div>
+
+      <TweaksPanel title="Tweaks">
+        <TweakSection title="Navegação">
+          <TweakSelect label="Tela atual" value={screen} options={SCREEN_OPTIONS} onChange={v => {
+          setScreen(v);
+          setTweaks('startScreen', v);
+        }} />
+          <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(6, minmax(28px, 1fr))',
+          gap: 6,
+          marginTop: 4
+        }}>
+            <button onClick={() => setScreen('oferta-ctps')} style={stepBtn(screen === 'oferta-ctps')}>1</button>
+            <button onClick={() => setScreen('loading')} style={stepBtn(screen === 'loading')}>2</button>
+            <button onClick={() => setScreen('ofertas')} style={stepBtn(screen === 'ofertas')}>3</button>
+            <button onClick={() => setScreen('autorizacao')} style={stepBtn(screen === 'autorizacao')}>4</button>
+            <button onClick={() => setScreen('dados-nascimento')} style={stepBtn(screen === 'dados-nascimento')}>5</button>
+            <button onClick={() => setScreen('dados-estado')} style={stepBtn(screen === 'dados-estado')}>6</button>
+            <button onClick={() => setScreen('dados-genero')} style={stepBtn(screen === 'dados-genero')}>7</button>
+            <button onClick={() => setScreen('dados-email')} style={stepBtn(screen === 'dados-email')}>8</button>
+            <button onClick={() => setScreen('endereco')} style={stepBtn(screen === 'endereco')}>9</button>
+            <button onClick={() => setScreen('documentos')} style={stepBtn(screen === 'documentos')}>10</button>
+            <button onClick={() => setScreen('bancarios')} style={stepBtn(screen === 'bancarios')}>11</button>
+            <button onClick={() => setScreen('propostas')} style={stepBtn(screen === 'propostas')}>12</button>
+          </div>
+        </TweakSection>
+
+        <TweakSection title="Loading (Tela 2)">
+          <TweakRadio label="Versão" value={tweaks.loadingVariant || 'v1'} options={[{
+          value: 'v1',
+          label: 'V1 — atual'
+        }, {
+          value: 'v2',
+          label: 'V2 — busca de ofertas'
+        }]} onChange={v => setTweaks('loadingVariant', v)} />
+          {}
+          <TweakNumber label="Duração das 3 etapas" value={tweaks.loadingStepsSec} min={1} max={600} step={0.5} unit="s" onChange={v => setTweaks('loadingStepsSec', v)} />
+          <BypassStepsTweak value={bypassSteps} onChange={next => setTweaks('bypassSteps', next)} />
+        </TweakSection>
+
+        <TweakSection title="Ofertas — Bancos (Tela 3)">
+          <TweakRadio label="Etapa de desbloqueio" value={tweaks.etapaDesbloqueio === false ? 'sem blur' : 'com blur'} options={['com blur', 'sem blur']} onChange={v => setTweaks('etapaDesbloqueio', v === 'com blur')} />
+          <div style={{
+          fontSize: 11,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.4,
+          marginBottom: 2
+        }}>
+            Com blur: os bancos marcados com cadeado entram borrados e exigem
+            código SMS para revelar a oferta (fluxo de produção). Sem blur: vai
+            direto para as ofertas nítidas.
+          </div>
+          <TweakRadio label="Resultado da consulta" value={tweaks.semOfertas ? 'sem ofertas' : 'com ofertas'} options={['com ofertas', 'sem ofertas']} onChange={v => setTweaks('semOfertas', v === 'sem ofertas')} />
+          <div style={{
+          fontSize: 11,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.4,
+          marginBottom: 2
+        }}>
+            "Sem ofertas" reproduz o retorno <code>sem_ofertas</code> do banco: ao fim do
+            Loading, no lugar da lista aparece a tela "Você não tem oferta disponível".
+          </div>
+          <TweakToggle label="Oferta completa + solicitada (2 ofertas por banco)" value={!!tweaks.dualOffer} onChange={v => setTweaks('dualOffer', v)} />
+          <div style={{
+          fontSize: 11,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.4,
+          marginBottom: 2
+        }}>
+            Arraste para reordenar e toque no toggle para incluir/remover cada banco da lista de ofertas.
+          </div>
+          <BankReorderList banks={bankList} onToggle={toggleBank} onToggleOffline={toggleOffline} onReorder={reorderBanks} tenantName={tweaks.tenantName} />
+          <TweakToggle label="BMG pede o código antes das ofertas" value={tweaks.bmgCodigoAntesDasOfertas !== false} onChange={v => setTweaks('bmgCodigoAntesDasOfertas', v)} />
+          <div style={{
+          fontSize: 11,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.4,
+          marginBottom: 2
+        }}>
+            Vale quando o BMG é o 1º banco da lista e está nítido. Ligado (produção):
+            depois do loading vem "Digite o código de acesso", e só então as ofertas.
+            Desligado: vai direto para as ofertas, como nos outros bancos.
+          </div>
+          <TweakText label="Nome do tenant" value={tweaks.tenantName} onChange={v => setTweaks('tenantName', v)} />
+        </TweakSection>
+
+        <TweakSection title="Autorização (Tela 4)">
+          <TweakSelect label="Estado" value={azState} options={AZ_STATE_OPTIONS} onChange={v => setTweaks('autorizacaoState', v)} />
+        </TweakSection>
+
+        <TweakSection title="Endereço (Tela 6)">
+          <TweakSelect label="Variação" value={tweaks.enderecoVariant} options={ENDERECO_VARIANT_OPTIONS} onChange={v => setTweaks('enderecoVariant', v)} />
+        </TweakSection>
+
+        <TweakSection title="Em qual conta (Tela 11)">
+          <TweakSelect label="Catálogo do banco" value={tweaks.catalogoRecebimento || 'pix-cpf-ted'} options={window.RC_CATALOGO_OPCOES || []} onChange={v => setTweaks('catalogoRecebimento', v)} />
+        </TweakSection>
+
+
+        <TweakSection title="Minhas Propostas (Tela 12)">
+          <PropostasTweak value={tweaks.propostasExtras} onChange={v => setTweaks('propostasExtras', v)} bancos={window.OFERTAS || []} tenantName={tweaks.tenantName} />
+        </TweakSection>
+
+        <TweakSection title="Geração do link (Tela 12)">
+          <TweakToggle label="Mostrar modal ao chegar em Minhas propostas" value={tweaks.signLinkModalOpen !== false} onChange={v => setTweaks('signLinkModalOpen', v)} />
+          {}
+          <TweakNumber label="Duração do link de assinatura" value={tweaks.signLinkDurationSec} min={1} max={600} step={1} unit="s" onChange={v => setTweaks('signLinkDurationSec', v)} />
+        </TweakSection>
+
+        <TweakSection title="Conteúdo (Tela 1)">
+          <TweakText label="Nome do usuário (saudação)" value={tweaks.userName} onChange={v => setTweaks('userName', v)} />
+          <TweakRadio label="Pré-oferta" value={tweaks.preOfertaComGarantia !== false ? 'com' : 'sem'} options={['com', 'sem']} onChange={v => setTweaks('preOfertaComGarantia', v === 'com')} />
+          <div style={{
+          fontSize: 11,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.4
+        }}>
+            Sem garantia: remove o selo "Com garantias" e a taxa vai a 3.1% a.m.
+          </div>
+        </TweakSection>
+
+        <TweakSection title="Aparência">
+          <TweakToggle label="Mostrar header/footer do navegador" value={tweaks.showBrowserChrome} onChange={v => setTweaks('showBrowserChrome', v)} />
+          <TweakText label="URL exibida no navegador" value={tweaks.browserUrl} onChange={v => setTweaks('browserUrl', v)} />
+          <TweakColor label="Cor primária (tenant)" value={tweaks.primaryColor} onChange={v => setTweaks('primaryColor', v)} />
+          <LogoTweak value={tweaks.logoOverride} onChange={v => setTweaks('logoOverride', v)} />
+          <LogoTweak label="Icon do tenant" fallbackLabel="Mesma do tenant" value={tweaks.cardLogoOverride} onChange={v => setTweaks('cardLogoOverride', v)} />
+          <TweakToggle label="Modo escuro" value={tweaks.dark} onChange={v => setTweaks('dark', v)} />
+        </TweakSection>
+
+        <TweakSection title="Ajustes salvos">
+          <div style={{
+          fontSize: 11,
+          color: 'var(--muted-foreground)',
+          lineHeight: 1.4,
+          marginBottom: 6
+        }}>
+            Os tweaks ficam salvos neste navegador (localStorage) e sobrevivem ao reload.
+          </div>
+          <TweakButton label="Restaurar padrões" onClick={resetTweaks} secondary />
+        </TweakSection>
+      </TweaksPanel>
+    </>;
+}
+function LogoTweak({
+  value,
+  onChange,
+  label = 'Logo do tenant',
+  fallbackLabel = 'Padrão (BMG)'
+}) {
+  const fileRef = React.useRef(null);
+  const onPick = e => {
+    const input = e.target;
+    const f = input.files && input.files[0];
+    const clear = () => {
+      input.value = '';
+    };
+    if (!f) return clear();
+    if (f.size > 2 * 1024 * 1024) {
+      alert('Imagem muito grande (máx 2 MB).');
+      return clear();
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      onChange(String(reader.result || ''));
+      clear();
+    };
+    reader.onerror = () => {
+      console.warn('[LogoTweak] falha ao ler a imagem', reader.error);
+      alert('Não foi possível ler essa imagem. Tente outro arquivo.');
+      clear();
+    };
+    reader.readAsDataURL(f);
+  };
+  const hasLogo = !!value;
+  const isDataUrl = hasLogo && value.startsWith('data:');
+  return <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 6,
+    padding: '6px 0'
+  }}>
+      <div style={{
+      fontSize: 11,
+      fontWeight: 600,
+      letterSpacing: '.02em',
+      color: 'var(--muted-foreground, rgba(0,0,0,.6))'
+    }}>
+        {label}
+      </div>
+      <div style={{
+      display: 'flex',
+      alignItems: 'center',
+      gap: 8,
+      padding: 6,
+      borderRadius: 8,
+      border: '.5px solid rgba(0,0,0,.1)',
+      background: 'rgba(0,0,0,.02)'
+    }}>
+        <div style={{
+        width: 56,
+        height: 28,
+        borderRadius: 4,
+        display: 'grid',
+        placeItems: 'center',
+        background: 'rgba(0,0,0,.04)',
+        overflow: 'hidden',
+        flexShrink: 0
+      }}>
+          {hasLogo ? <img src={value} alt="" style={{
+          maxWidth: '100%',
+          maxHeight: '100%',
+          objectFit: 'contain'
+        }} /> : <span style={{
+          fontSize: 9,
+          color: 'rgba(0,0,0,.4)',
+          fontFamily: 'ui-monospace,Menlo,monospace'
+        }}>BMG</span>}
+        </div>
+
+        <div style={{
+        flex: 1,
+        minWidth: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 2
+      }}>
+          <div style={{
+          fontSize: 11,
+          fontWeight: 600,
+          color: 'var(--foreground)',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis'
+        }}>
+            {hasLogo ? isDataUrl ? 'Imagem carregada' : value : fallbackLabel}
+          </div>
+          <div style={{
+          fontSize: 10,
+          color: 'rgba(0,0,0,.5)'
+        }}>
+            PNG, SVG, JPG · até 2 MB
+          </div>
+        </div>
+      </div>
+
+      <input ref={fileRef} type="file" accept="image/png,image/svg+xml,image/jpeg,image/webp" onChange={onPick} style={{
+      display: 'none'
+    }} />
+
+      <div style={{
+      display: 'flex',
+      gap: 6
+    }}>
+        <button type="button" onClick={() => fileRef.current && fileRef.current.click()} style={{
+        flex: 1,
+        height: 26,
+        borderRadius: 6,
+        border: '.5px solid rgba(0,0,0,.15)',
+        background: 'var(--background, #fff)',
+        color: 'var(--foreground)',
+        fontFamily: 'inherit',
+        fontSize: 11,
+        fontWeight: 600,
+        cursor: 'pointer'
+      }}>
+          {hasLogo ? 'Trocar imagem' : 'Carregar imagem'}
+        </button>
+        {hasLogo && <button type="button" onClick={() => onChange('')} style={{
+        height: 26,
+        padding: '0 10px',
+        borderRadius: 6,
+        border: '.5px solid rgba(0,0,0,.15)',
+        background: 'transparent',
+        color: 'var(--foreground)',
+        fontFamily: 'inherit',
+        fontSize: 11,
+        fontWeight: 500,
+        cursor: 'pointer'
+      }}>
+            Resetar
+          </button>}
+      </div>
+
+      <input type="text" placeholder="ou cole uma URL (https://… / data:…)" value={isDataUrl ? '' : value || ''} onChange={e => onChange(e.target.value)} spellCheck={false} style={{
+      height: 26,
+      padding: '0 8px',
+      borderRadius: 6,
+      border: '.5px solid rgba(0,0,0,.15)',
+      background: 'rgba(0,0,0,.02)',
+      color: 'var(--foreground)',
+      fontFamily: 'ui-monospace,SFMono-Regular,Menlo,Monaco,monospace',
+      fontSize: 10,
+      letterSpacing: '.02em',
+      outline: 'none'
+    }} />
+    </div>;
+}
+function BankReorderList({
+  banks,
+  onToggle,
+  onToggleOffline,
+  onReorder,
+  tenantName
+}) {
+  const [draggingIdx, setDraggingIdx] = React.useState(null);
+  const [overIdx, setOverIdx] = React.useState(null);
+  const labelFor = id => id === 'tenant' ? tenantName || 'Proposta tenant' : (OFERTA_BANKS.find(b => b.id === id) || {}).label || id;
+  const onDragStart = idx => e => {
+    setDraggingIdx(idx);
+    try {
+      e.dataTransfer.setData('text/plain', String(idx));
+    } catch (_) {}
+    e.dataTransfer.effectAllowed = 'move';
+  };
+  const onDragOver = idx => e => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (idx !== overIdx) setOverIdx(idx);
+  };
+  const onDrop = idx => e => {
+    e.preventDefault();
+    if (draggingIdx != null && draggingIdx !== idx) onReorder(draggingIdx, idx);
+    setDraggingIdx(null);
+    setOverIdx(null);
+  };
+  const onDragEnd = () => {
+    setDraggingIdx(null);
+    setOverIdx(null);
+  };
+  return <div style={{
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 4
+  }}>
+      {banks.map((b, i) => {
+      const isDragging = draggingIdx === i;
+      const isOver = overIdx === i && draggingIdx != null && draggingIdx !== i;
+      return <div key={b.id} draggable onDragStart={onDragStart(i)} onDragOver={onDragOver(i)} onDrop={onDrop(i)} onDragEnd={onDragEnd} style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 8,
+        padding: '6px 8px',
+        borderRadius: 8,
+        border: isOver ? '1px dashed var(--tenant-primary, #0a3d91)' : '1px solid transparent',
+        background: isDragging ? 'rgba(0,0,0,.06)' : isOver ? 'color-mix(in oklab, var(--tenant-primary, #0a3d91), transparent 90%)' : 'transparent',
+        opacity: isDragging ? 0.5 : 1,
+        cursor: 'grab',
+        userSelect: 'none',
+        transition: 'background .15s, border-color .15s'
+      }}>
+            <span aria-hidden="true" style={{
+          display: 'inline-flex',
+          flexDirection: 'column',
+          gap: 2,
+          padding: '2px 2px',
+          color: 'rgba(0,0,0,.35)',
+          cursor: 'grab'
+        }}>
+              <DragDot /><DragDot /><DragDot />
+            </span>
+            <span style={{
+          flex: 1,
+          minWidth: 0,
+          fontSize: 12,
+          fontWeight: 500,
+          color: 'var(--foreground)',
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis'
+        }}>
+              {labelFor(b.id)}
+            </span>
+            {}
+            {onToggleOffline && <button type="button" aria-pressed={!!b.offline} title={b.offline ? 'Entra borrado (precisa desbloquear)' : 'Já vem desbloqueado'} onClick={e => {
+          e.stopPropagation();
+          onToggleOffline(b.id);
+        }} style={{
+          width: 24,
+          height: 20,
+          borderRadius: 6,
+          border: 0,
+          padding: 0,
+          cursor: 'pointer',
+          display: 'grid',
+          placeItems: 'center',
+          background: b.offline ? 'rgba(0,0,0,.08)' : 'transparent',
+          color: b.offline ? 'var(--foreground)' : 'rgba(0,0,0,.3)'
+        }}>
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  {b.offline ? <path d="M7 11V7a5 5 0 0 1 10 0v4" /> : <path d="M7 11V7a5 5 0 0 1 9.9-1" />}
+                </svg>
+              </button>}
+            {}
+            <button type="button" role="switch" aria-checked={b.on} onClick={e => {
+          e.stopPropagation();
+          onToggle(b.id);
+        }} style={{
+          width: 30,
+          height: 18,
+          borderRadius: 999,
+          border: 0,
+          padding: 0,
+          cursor: 'pointer',
+          background: b.on ? 'var(--tenant-primary, #0a3d91)' : 'rgba(0,0,0,.18)',
+          position: 'relative',
+          transition: 'background .18s'
+        }}>
+              <span style={{
+            position: 'absolute',
+            top: 2,
+            left: b.on ? 14 : 2,
+            width: 14,
+            height: 14,
+            borderRadius: '50%',
+            background: '#fff',
+            transition: 'left .18s',
+            boxShadow: '0 1px 2px rgba(0,0,0,.25)'
+          }} />
+            </button>
+          </div>;
+    })}
+    </div>;
+}
+function DragDot() {
+  return <span style={{
+    display: 'flex',
+    gap: 2
+  }}>
+      <span style={{
+      width: 3,
+      height: 3,
+      borderRadius: '50%',
+      background: 'currentColor'
+    }} />
+      <span style={{
+      width: 3,
+      height: 3,
+      borderRadius: '50%',
+      background: 'currentColor'
+    }} />
+    </span>;
+}
+function stepBtn(active) {
+  return {
+    flex: 1,
+    height: 32,
+    borderRadius: 8,
+    border: active ? '1px solid var(--tenant-primary)' : '1px solid var(--border)',
+    background: active ? 'var(--tenant-primary)' : 'var(--background)',
+    color: active ? 'var(--tenant-primary-foreground)' : 'var(--foreground)',
+    fontFamily: 'inherit',
+    fontSize: 13,
+    fontWeight: 600,
+    cursor: 'pointer'
+  };
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<FAQProvider><App /></FAQProvider>);
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "produtos": [
+    {
+      "id": "b2c",
+      "nome": "B2C",
+      "analises": [],
+      "telas": [
+        {
+          "id": "fluxo-ctps",
+          "titulo": "Fluxo CTPS",
+          "grupo": "Fluxos principais",
+          "arquivo": "/prototypes/b2c/fluxo-ctps.html",
+          "chrome": "phone",
+          "tweaks": true,
+          "zoom": true,
+          "contexto": null
+        }
+      ]
+    }
+  ]
+}
