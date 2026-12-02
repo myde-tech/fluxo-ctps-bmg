@@ -27,7 +27,7 @@ function CtpsOfferSheet({
     openFaq: () => {}
   };
   const [infoOpen, setInfoOpen] = useCOS(false);
-  const first = firstNameOf(userName) || 'Marcia';
+  const first = firstNameOf(userName) || 'João';
   const offer = comGarantia ? CTPS_OFFER : {
     ...CTPS_OFFER,
     taxa: CTPS_TAXA_SEM_GARANTIA
